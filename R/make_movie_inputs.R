@@ -40,10 +40,14 @@ extract_asset <- function(asset) {
   for (field in names(beta2_names)) {
     from_csv <- beta2[[beta2_names[[field]]]][ordering]
     stopifnot(length(from_csv) == nrow(dual))
-    stored <- dual[[field]]
-    dual[, (field) := if (is.null(stored)) from_csv else fcoalesce(stored, from_csv)]
+    stopifnot(!anyNA(from_csv))
+    dual[, (field) := from_csv]
   }
   stopifnot(all(is.finite(dual$iv_beta2_tfi)), all(is.finite(dual$flow_beta2_tfi)))
+
+  # The gold markers in Fig. 1 require two marginal exceedances.
+  active <- function(x) x >= stats::quantile(x, .9, names = FALSE)
+  stopifnot(all(dual$joint_burst == (active(dual$iv_tfi) & active(dual$flow_tfi))))
 
   network_map <- lapply(source$network_map[families], function(network) {
     network[c("network_dates", "W_list", "sign_list")]
@@ -81,7 +85,7 @@ eth <- extract_asset("eth")
 
 source <- readRDS(file.path(analysis_root, "movies", "two_asset_system_bundle.rds"))
 joint <- list(
-  common_panel = keep(source$common_panel, c("date", "category", "btc_joint_z_common", "eth_joint_z_common")),
+  common_panel = keep(source$common_panel, c("date", "category", "btc_joint_score", "eth_joint_score")),
   bridge_summary = keep(source$bridge_summary, c(
     "date", "has_shared_core", "iv_bridge_asymmetry", "flow_bridge_asymmetry",
     "iv_mixed_asset_cycle_count", "flow_mixed_asset_cycle_count"
@@ -124,6 +128,8 @@ references <- rbindlist(list(
   asset_reference(eth, "flow", "eth_flow_animation"),
   data.table(movie = "btc_eth_joint_animation", sample_grid,
              category = as.character(joint$common_panel$category[sample_grid$source_index]),
+             btc_joint_score = joint$common_panel$btc_joint_score[sample_grid$source_index],
+             eth_joint_score = joint$common_panel$eth_joint_score[sample_grid$source_index],
              has_shared_core = joint$bridge_summary$has_shared_core[sample_grid$source_index])
 ), use.names = TRUE, fill = TRUE)
 fwrite(references, file.path(input_dir, "reference_samples.csv"))

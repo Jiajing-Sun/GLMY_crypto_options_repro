@@ -199,7 +199,7 @@ animation_family_timeline_plot <- function(dual_topology, family, current_date) 
             color = market_palette[["gold"]], size = 1.1, alpha = 0.75) + ggplot2::geom_vline(xintercept = current_date,
         color = market_palette[["brick"]], linewidth = 0.65, linetype = "dashed") + ggplot2::scale_color_manual(values = c(`Beta-1 TFI` = market_palette[["navy"]],
         `Beta-2 TFI` = market_palette[["rust"]])) + ggplot2::scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
-        ggplot2::labs(title = paste(family_label(family), "state through time"), subtitle = "Gold points mark joint-burst dates",
+        ggplot2::labs(title = paste(family_label(family), "state through time"), subtitle = "Gold points mark both IV and flow in their top deciles",
             x = NULL, y = "State value", color = NULL) + theme_market(base_size = 9) + ggplot2::theme(legend.position = "bottom",
         plot.title = ggplot2::element_text(size = 10.2), plot.subtitle = ggplot2::element_text(size = 8.2),
         axis.text.x = ggplot2::element_text(size = 7.5), plot.margin = ggplot2::margin(0, 10, 2, 10))
@@ -270,7 +270,7 @@ category_palette <- c(quiet = "#C9D5E3", `BTC-only` = "#B25538", `ETH-only` = "#
 build_category_blocks <- function(common_panel) {
     dt <- data.table::copy(common_panel[, .(date, category = as.character(category))])
     dt[, `:=`(grp, data.table::rleid(category))]
-    dt[, .(xmin = min(date), xmax = max(date), category = category[1L]), by = grp]
+    dt[, .(xmin = min(date) - 1.5, xmax = max(date) + 1.5, category = category[1L]), by = grp]
 }
 
 two_asset_score_panel <- function(common_panel, current_date) {
@@ -279,7 +279,7 @@ two_asset_score_panel <- function(common_panel, current_date) {
     blocks <- build_category_blocks(common_panel)
     ggplot2::ggplot(score_long, ggplot2::aes(x = date, y = score, color = asset)) + ggplot2::geom_rect(data = blocks,
         ggplot2::aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = category), inherit.aes = FALSE,
-        alpha = 0.08, color = NA) + ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_vline(xintercept = current_date,
+        alpha = 0.15, color = NA) + ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_vline(xintercept = current_date,
         color = market_palette[["navy"]], linewidth = 0.7) + ggplot2::scale_color_manual(values = c(BTC = market_palette[["rust"]],
         ETH = market_palette[["teal"]])) + ggplot2::scale_fill_manual(values = category_palette, drop = FALSE) +
         ggplot2::labs(title = "BTC and ETH options topology across the common sample", subtitle = "Shaded background marks quiet, asset-specific, and synchronized regimes",
@@ -295,7 +295,7 @@ two_asset_bridge_panel <- function(bridge_summary, current_date) {
         color = "#b0b8c2", linewidth = 0.45) + ggplot2::geom_line(linewidth = 0.8) + ggplot2::geom_vline(xintercept = current_date,
         color = market_palette[["navy"]], linewidth = 0.7) + ggplot2::scale_color_manual(values = c(`IV bridge asymmetry` = market_palette[["rust"]],
         `Flow bridge asymmetry` = market_palette[["teal"]])) + ggplot2::labs(title = "BTC–ETH bridge asymmetry on the strong-edge backbone",
-        subtitle = "Positive values indicate stronger BTC-to-ETH routing", x = NULL, y = "Bridge asymmetry",
+        subtitle = "Positive values indicate greater total weight from BTC to ETH than from ETH to BTC", x = NULL, y = "Bridge asymmetry",
         color = NULL) + theme_market(base_size = 11) + ggplot2::theme(legend.position = "bottom")
 }
 
@@ -321,6 +321,6 @@ two_asset_cycle_panel <- function(bridge_summary, multiplex_summary, current_dat
         "Mixed-asset cycle counts are shown alongside the multiplex joint beta2 score"
     }
     else {
-        "Mixed-asset cycle counts are tracked on the BTC–ETH shared-core multiplex"
+        "Directed triangles containing both BTC and ETH option buckets"
     }, x = NULL, y = "Value", color = NULL) + theme_market(base_size = 11) + ggplot2::theme(legend.position = "bottom")
 }

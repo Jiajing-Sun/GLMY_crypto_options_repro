@@ -42,9 +42,22 @@ regime[, eth_burst := top_decile(eth_joint_score)]
 regime[, category := fcase(btc_burst & eth_burst, "synchronized",
                           btc_burst, "BTC-only", eth_burst, "ETH-only", default = "quiet")]
 fwrite(regime, "two_asset_regimes_beta1.csv")
+# Rotate one sequence to preserve its spacing and marginal frequency.
+offsets <- 0:(nrow(regime) - 1L)
+overlaps <- vapply(offsets, function(k) {
+  idx <- (offsets + k) %% nrow(regime) + 1L
+  sum(regime$btc_burst & regime$eth_burst[idx])
+}, integer(1L))
+fwrite(data.table(offset_windows = offsets, synchronized = overlaps), "tables/circular_overlap.csv")
 if ("regimes" %in% commandArgs(trailingOnly = TRUE)) quit(save = "no")
 
 stress <- read_dates("chain/stablecoin_daily.csv")[, .(date, stablecoin_stress_z)]
+funding <- read_dates("binance/daily/binance_official_funding_daily.csv")
+symbols <- paste0(assets, "USDT")
+funding <- funding[symbol %in% symbols & date %in% regime$date]
+stopifnot(!anyDuplicated(funding, by = c("date", "symbol")),
+          nrow(funding) == length(symbols) * nrow(regime),
+          "funding_mean" %in% names(funding), all(is.finite(funding$funding_mean)))
 primary <- read_dates("market_index/daily_market_pressure.csv")
 primary <- primary[method == "dynamic_top100" & lagged_median_volume_floor_usd == 1000000,
                    .(date, market_stress_index = pressure_reference)]
@@ -63,7 +76,23 @@ means <- function(dat, label) {
 fwrite(rbind(means(regime, "overall"), means(paired, "paired")), "tables/regimes.csv")
 
 # Resample calendar blocks together for both comparison groups.
-# The R generator yields an independent reproducible draw of the published bootstrap design.
+# Match the study's random stream for the resampling counts. All estimates are computed in R.
+bootstrap_counts <- function(blocks, days, reps) {
+  seed <- 20261218L + days
+  filename <- file.path("cache", sprintf("block_counts_%d_%d_%d.bin", blocks, seed, reps))
+  if (!file.exists(filename)) {
+    dir.create("cache", showWarnings = FALSE)
+    python <- Sys.getenv("GLMY_PYTHON", unset = "python3")
+    script <- file.path("tools", "block_counts.py")
+    status <- system2(python, shQuote(c(script, blocks, seed, reps, filename)))
+    if (status != 0L) stop("Could not generate calendar-block draws using NumPy.")
+  }
+  draws <- readBin(filename, integer(), n = blocks * reps, size = 4L, endian = "little")
+  stopifnot(length(draws) == blocks * reps, all(draws >= 0L))
+  weights <- matrix(draws, ncol = blocks, byrow = TRUE)
+  stopifnot(all(rowSums(weights) == blocks))
+  weights
+}
 block_contrast <- function(dat, measure, block_days, reps = 4999L) {
   x <- dat[is.finite(get(measure)), .(date, category, value = get(measure))]
   x[, block := as.integer(date - as.Date("2020-09-01")) %/% block_days]
@@ -73,8 +102,7 @@ block_contrast <- function(dat, measure, block_days, reps = 4999L) {
   panel[is.na(n), c("n","total") := list(0L,0)]
   counts <- as.matrix(dcast(panel, block ~ category, value.var = "n")[, ..regime_order])
   totals <- as.matrix(dcast(panel, block ~ category, value.var = "total")[, ..regime_order])
-  set.seed(20261218 + block_days)
-  weights <- t(stats::rmultinom(reps, nrow(counts), rep(1, nrow(counts))))
+  weights <- bootstrap_counts(nrow(counts), block_days, reps)
   draws <- (weights %*% totals) / (weights %*% counts)
   result <- lapply(seq_along(regime_order), function(i) {
     diffs <- draws[, i] - draws[, 1L]
@@ -101,8 +129,14 @@ fwrite(intervals, "tables/block_intervals.csv")
 
 basket_methods <- c("dynamic_top50","dynamic_top100","fixed100_clean")
 provider_paths <- c(CG = "market_index/daily_market_pressure.csv", CMC = "market_index/cmc/daily_market_pressure.csv")
+read_pressure <- function(provider) {
+  panel <- read_dates(provider_paths[[provider]])
+  if (provider == "CMC") panel <- panel[date >= as.Date("2025-08-01")]
+  stopifnot(!anyDuplicated(panel, by = c("date","method","lagged_median_volume_floor_usd")))
+  panel
+}
 pressure <- rbindlist(lapply(names(provider_paths), function(provider) {
-  x <- read_dates(provider_paths[[provider]])
+  x <- read_pressure(provider)
   rbindlist(lapply(sort(unique(x$lagged_median_volume_floor_usd)), function(volume) {
     wide <- dcast(x[lagged_median_volume_floor_usd == volume], date ~ method, value.var = "pressure_reference")
     rbindlist(lapply(names(sample_sets), function(sample_name) {
@@ -119,7 +153,7 @@ fwrite(pressure, "tables/pressure.csv")
 
 # Compare both providers with the same outcome window dates and same three baskets.
 provider_wide <- lapply(names(provider_paths), function(provider) {
-  x <- read_dates(provider_paths[[provider]])
+  x <- read_pressure(provider)
   x <- dcast(x[lagged_median_volume_floor_usd == 1000000], date ~ method, value.var = "pressure_reference")
   setnames(x, basket_methods, paste0(provider, "_", basket_methods))
   x
@@ -134,6 +168,7 @@ fwrite(matched, "tables/pressure_common_dates.csv")
 fwrite(matched_results, "tables/pressure_matched_dates.csv")
 
 auc <- function(score, outcome, upper = TRUE) {
+  stopifnot(all(is.finite(score)))
   use <- is.finite(outcome)
   values <- outcome[use]
   cutoff <- stats::quantile(values, if (upper) .90 else .10)
@@ -206,9 +241,10 @@ for (asset in assets) {
     members <- if (core == "retained") selected[[asset]] else shared
     hit <- raw$node %in% members
     shares <- vapply(c("gross_premium_usd","vol","n_trades"), function(col) sum(raw[[col]][hit])/sum(raw[[col]]), numeric(1))
-    cbind(data.table(asset=asset, core=core, n=length(members), total_rows=nrow(raw),
-                     total_trades=sum(raw$n_trades), missing_cells=uniqueN(raw$date)*length(members)-sum(hit)),
-          as.list(shares))
+    data.table(asset=asset, core=core, n=length(members), total_rows=nrow(raw),
+               total_trades=sum(raw$n_trades), missing_cells=uniqueN(raw$date)*length(members)-sum(hit),
+               gross_premium_usd=shares[["gross_premium_usd"]], vol=shares[["vol"]],
+               n_trades=shares[["n_trades"]])
   }))
 }
 agree <- (residual_burst[["BTC"]]==regime$btc_burst) & (residual_burst[["ETH"]]==regime$eth_burst)

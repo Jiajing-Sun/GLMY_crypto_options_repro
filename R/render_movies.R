@@ -95,7 +95,7 @@ theme_market <- function(base_size = 11) {
       legend.position = "bottom"
     )
 }
-update_color <- "#8B0000"
+update_color <- "#16324F"
 snapshot <- jsonlite::read_json(file.path(input_dir, "snapshot.json"), simplifyVector = TRUE)
 expected_grid <- fread(file.path(input_dir, "window_grid.csv"))
 expected_grid[, date := as.Date(date)]
@@ -118,7 +118,7 @@ plot_signed <- function(summary, family_name, current) {
   candidate_labels <- c(
     positive_beta2_tfi = "Positive beta-2", negative_beta2_tfi = "Negative beta-2",
     persistent_beta2_tfi = "Persistent beta-2", positive_tfi = "Positive beta-1",
-    negative_tfi = "Negative beta-1", mixed_cycle_tfi = "Mixed-sign beta-1",
+    negative_tfi = "Negative beta-1", mixed_cycle_tfi = "Mixed-sign cycles",
     persistent_tfi = "Persistent beta-1"
   )
   summary <- summary[family == family_name]
@@ -136,7 +136,7 @@ plot_signed <- function(summary, family_name, current) {
   palette <- c(
     "Positive beta-2" = market_palette[["teal"]], "Negative beta-2" = market_palette[["rust"]],
     "Persistent beta-2" = market_palette[["navy"]], "Positive beta-1" = market_palette[["teal"]],
-    "Negative beta-1" = market_palette[["rust"]], "Mixed-sign beta-1" = market_palette[["gold"]],
+    "Negative beta-1" = market_palette[["rust"]], "Mixed-sign cycles" = market_palette[["gold"]],
     "Persistent beta-1" = market_palette[["navy"]]
   )
   ggplot(long, aes(x = date, y = value, color = series)) +
@@ -192,7 +192,8 @@ single_frame_builder <- function(asset, family, frames_dir) {
       p <- animation_network_panel(
         bundle, family, manifest$source_index[[k]], node_meta, lambda_value, label, edge_limits
       )
-      p + theme(plot.title = element_text(color = update_color))
+      p + labs(title = sprintf("%s %s | %s", asset, family_label(family), format(d))) +
+        theme(plot.title = element_text(color = update_color))
     }, lambda_values, lambda_labels)
     top_row_graphs <- wrap_plots(network_panels, ncol = length(network_panels), guides = "keep")
     top_row <- wrap_plots(list(top_row_graphs, legend), ncol = 2, widths = c(1, 0.17))
@@ -221,8 +222,8 @@ draw_joint_card <- function(common, bridge, current) {
     "Shared-core rolling warmup"
   }
   regime <- c(sprintf("Regime  %s", as.character(cc$category)),
-              sprintf("BTC score  %.2f", cc$btc_joint_z_common),
-              sprintf("ETH score  %.2f", cc$eth_joint_z_common),
+              sprintf("BTC score  %.2f", cc$btc_joint_score),
+              sprintf("ETH score  %.2f", cc$eth_joint_score),
               extra_lines)
   ggplot() +
     annotate("rect", xmin = 0, xmax = 1, ymin = 0, ymax = 1,
@@ -241,19 +242,25 @@ joint_frame_builder <- function(frames_dir) {
   bundle <- readRDS(bridge_path)
   common <- as.data.table(bundle$common_panel)
   bridge <- as.data.table(bundle$bridge_summary)
+  for (asset in c("btc", "eth")) {
+    field <- paste0(asset, "_joint_score")
+    if (is.null(common[[field]])) {
+      daily <- readRDS(file.path(input_dir, paste0(asset, ".rds")))$bundle$dual_topology
+      common[, (field) := daily$joint_score[match(common$date, daily$date)]]
+    }
+    stopifnot(all(is.finite(common[[field]])))
+  }
   sample_end <- max(common$date)
   if (!preview_only) stopifnot(sample_end == target_window_end)
   manifest <- compute_two_asset_manifest(common, frame_stride = 2L, frames_dir = frames_dir)
   manifest <- merge(manifest, bridge[, .(date, has_shared_core)], by = "date", all.x = TRUE)
   setorder(manifest, frame)
-  chart_common <- copy(common)
-  chart_common[, btc_joint_score := btc_joint_z_common]
-  chart_common[, eth_joint_score := eth_joint_z_common]
+  manifest[, `:=`(btc_joint_score = common$btc_joint_score[source_index],
+                  eth_joint_score = common$eth_joint_score[source_index])]
   eligible <- bridge[has_shared_core == TRUE]
   draw <- function(k) {
     current <- manifest$date[[k]]
-    p1 <- two_asset_score_panel(chart_common, current) +
-      labs(y = "Standardized joint topology score")
+    p1 <- two_asset_score_panel(common, current)
     full_range <- scale_x_date(limits = range(common$date), date_breaks = "2 years", date_labels = "%Y")
     p1 <- p1 + full_range
     p2 <- two_asset_bridge_panel(eligible, current) + full_range

@@ -42,8 +42,8 @@ compute_forward_targets <- function(market_daily, dates, rv_horizon = 14L, dd_ho
     }
     rv_idx <- (idx + 1L):min(nrow(md), idx + rv_horizon)
     dd_idx <- (idx + 1L):min(nrow(md), idx + dd_horizon)
-    future_rv14 <- if (length(rv_idx)) sqrt(sum(md$log_return[rv_idx]^2, na.rm = TRUE)) else NA_real_
-    future_min_drawdown30 <- if (length(dd_idx)) min(md$drawdown[dd_idx], na.rm = TRUE) else NA_real_
+    future_rv14 <- if (length(rv_idx) == rv_horizon && all(is.finite(md$log_return[rv_idx]))) sqrt(sum(md$log_return[rv_idx]^2, na.rm = TRUE)) else NA_real_
+    future_min_drawdown30 <- if (length(dd_idx) == dd_horizon && all(is.finite(md$drawdown[dd_idx]))) min(md$drawdown[dd_idx], na.rm = TRUE) else NA_real_
     targets[[i]] <- data.table::data.table(
       date = d,
       future_rv14 = future_rv14,
@@ -68,13 +68,15 @@ ridge_var1_connectedness <- function(X, H = 5L, ridge = 1e-4) {
   Sigma <- stats::cov(U)
   if (any(!is.finite(Sigma))) return(NA_real_)
 
+  # Regression rows satisfy Y = XL %*% A. Impulse responses act on column innovations.
+  transition <- t(A)
   psi_list <- vector("list", H)
   psi_list[[1L]] <- diag(k)
   if (H >= 2L) {
-    psi_list[[2L]] <- A
+    psi_list[[2L]] <- transition
   }
   if (H > 2L) {
-    for (h in 3:H) psi_list[[h]] <- psi_list[[h - 1L]] %*% A
+    for (h in 3:H) psi_list[[h]] <- psi_list[[h - 1L]] %*% transition
   }
 
   fevd <- matrix(0, nrow = k, ncol = k)
@@ -98,8 +100,8 @@ ridge_var1_connectedness <- function(X, H = 5L, ridge = 1e-4) {
 
 mst_backbone_metrics <- function(corr_mat) {
   corr_mat <- as.matrix(corr_mat)
-  diag(corr_mat) <- NA_real_
   abs_corr <- abs(corr_mat)
+  diag(abs_corr) <- NA_real_
   if (all(!is.finite(abs_corr))) {
     return(c(
       mean_abs_corr = NA_real_,
@@ -116,7 +118,7 @@ mst_backbone_metrics <- function(corr_mat) {
   mean_abs_corr <- mean(abs_corr, na.rm = TRUE)
   max_abs_corr <- max(abs_corr, na.rm = TRUE)
 
-  eig_vals <- tryCatch(eigen(corr_mat, symmetric = TRUE, only.values = TRUE)$values, error = function(e) rep(NA_real_, nrow(corr_mat)))
+  eig_vals <- eigen(corr_mat, symmetric = TRUE, only.values = TRUE)$values
   eig_vals[!is.finite(eig_vals)] <- 0
   eig_share1 <- if (sum(pmax(eig_vals, 0)) > 0) max(eig_vals, na.rm = TRUE) / sum(pmax(eig_vals, 0)) else NA_real_
 
@@ -142,7 +144,8 @@ mst_backbone_metrics <- function(corr_mat) {
   if (igraph::ecount(backbone_g) > 0) {
     ed <- igraph::ends(backbone_g, igraph::E(backbone_g), names = FALSE)
     curvature <- 4 - degs[ed[, 1L]] - degs[ed[, 2L]]
-    mean_curv <- mean(curvature)
+    # Divide once so graphs with the same integer sum and edge count tie exactly.
+    mean_curv <- sum(curvature) / length(curvature)
   } else {
     mean_curv <- NA_real_
   }
@@ -195,6 +198,16 @@ compute_benchmark_metrics <- function(bundle, config, workers = 1L) {
   res_chunks <- if (workers > 1L) parallel::mclapply(idx_chunks, chunk_fun, mc.cores = workers) else lapply(idx_chunks, chunk_fun)
   metrics_dt <- data.table::rbindlist(unlist(res_chunks, recursive = FALSE), use.names = TRUE, fill = TRUE)
 
+  # Curvature uses the 23 largest pairs in each window. Density uses a
+  # single pooled cutoff so that it can vary across windows.
+  correlations <- vapply(seq_along(network_obj$network_dates), function(i) {
+    corr <- abs(stats::cor(get_window_slice(network_obj, i, config), use = "pairwise.complete.obs"))
+    corr[upper.tri(corr)]
+  }, numeric(choose(ncol(network_obj$series_matrix), 2L)))
+  stopifnot(all(is.finite(correlations)))
+  fixed_cutoff <- stats::quantile(correlations, 0.85, names = FALSE)
+  metrics_dt[, within_window_density := backbone_density]
+  metrics_dt[, backbone_density := colMeans(correlations >= fixed_cutoff)]
   target_dt <- compute_forward_targets(market_daily, metrics_dt$date)
   metrics_dt <- merge(metrics_dt, target_dt, by = "date", all.x = TRUE, sort = TRUE)
   metrics_dt <- merge(
@@ -231,6 +244,8 @@ evaluate_benchmarks <- function(metrics_dt) {
   dt[, high_rv_event := future_rv14 >= high_rv_cut]
 
   metric_cols <- setdiff(names(dt), c("date", "future_rv14", "future_min_drawdown30", "severe_drawdown_event", "high_rv_event"))
+  metric_cols <- setdiff(metric_cols, "within_window_density")
+  metric_cols <- metric_cols[vapply(dt[, ..metric_cols], function(x) any(is.finite(x)), logical(1))]
   rows <- lapply(metric_cols, function(m) {
     x <- dt[[m]]
     data.table::data.table(

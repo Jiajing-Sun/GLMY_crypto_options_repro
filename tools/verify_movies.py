@@ -13,7 +13,7 @@ FILMS = {
     1: "btc_iv_animation", 2: "btc_flow_animation", 3: "eth_iv_animation",
     4: "eth_flow_animation", 5: "btc_eth_joint_animation",
 }
-FLOAT_FIELDS = ("beta1_tfi", "beta2_tfi", "joint_score", "joint_beta2_score")
+FLOAT_FIELDS = ("beta1_tfi", "beta2_tfi", "joint_score", "joint_beta2_score", "btc_joint_score", "eth_joint_score")
 EXACT_FIELDS = ("joint_burst", "joint_beta2_burst", "category", "has_shared_core")
 
 

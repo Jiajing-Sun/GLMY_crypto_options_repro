@@ -13,7 +13,7 @@ Keep the inputs in a local directory outside the repository. Use authorized sour
 | `trades/BTC/` and `trades/ETH/` | Authorized monthly inverse-option transaction CSV exports from the Blockchain Research Center Data Platform, supplemented with the [Deribit historical trade archive](https://statics.deribit.com/files/DeribitInstitutionalSetupGuide.pdf#page=32). Use BTC and ETH inverse options, `get_last_trades_by_currency_and_time`, and UTC millisecond boundaries. Reconcile overlapping trade IDs before aggregation. See `tools/fetch_deribit.py --help` for the public-history downloader. |
 | `daily/BTC_daily.csv.gz` and `daily/ETH_daily.csv.gz` | Optional replacements for the trade exports. Use the corresponding day-by-option-bucket output from the R `aggregate` stage. Each day and bucket must have a unique key. |
 | `binance_official_spot_daily.csv` | Build the BTCUSDT and ETHUSDT UTC spot panel from [Binance Public Data](https://data.binance.vision/) or [Binance spot klines](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints). Include `symbol,date,close` and retain the 1 January 2020 to 17 December 2026 calendar. |
-| `binance_official_funding_daily.csv` | Use the dated BTCUSDT and ETHUSDT histories from [Binance funding-rate history](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Get-Funding-Rate-History) for the external-series coverage check. Keep it alongside the spot panel. |
+| `binance_official_funding_daily.csv` | Use the dated BTCUSDT and ETHUSDT histories from [Binance funding-rate history](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Get-Funding-Rate-History) for the external-series coverage check. Include the fields `symbol,date,funding_mean` for both markets on every window date. |
 | `stablecoin_daily.csv` or `stablecoin_components.csv` | Use source Ethereum records for [Uniswap](https://docs.uniswap.org/), [Curve](https://docs.curve.finance/) and [Aave](https://aave.com/docs). Supply the validated daily `stablecoin_stress_z` with `date`, or provide `date,uniswap_depeg_bps,curve_imbalance,aave_liquidation_usd` to compute the index. The components are mean absolute Uniswap depeg over observed pool-hours, peak Curve reserve imbalance, and daily USD Aave liquidations. Enter zero for Aave only on covered days. Joint coverage starts 1 January 2022. |
 | `coingecko_pressure.csv` and `coinmarketcap_pressure.csv` | Either supply your calibrated daily pressure series with `date,method,lagged_median_volume_floor_usd,pressure_reference`, or build those series via the market preparation described below. Both use aligned daily USD histories. |
 | `event_dictionary.csv` | Enter the historical dates and English labels from SI Appendix S9. Columns are `event_id,event_date,label`. Use keys E007 for the futures ETF, E017 for early FTX pressure, E022 for spot ETF approval, and E024 for post-ETF repricing. The script selects E027 from the synchronized windows. |
@@ -53,7 +53,11 @@ movie-inputs -> movies
 
 `run.R --help` lists the stage names. In the complete workflow, `market` and `regimes` precede the empirical tables and `signed` precedes the event diagnostics and animation inputs. The scripts write tables under `WORK/tables/`, paper figures under `WORK/paper/figures/`, SI figures under `WORK/supplement/figures/`, and MP4s under `WORK/movies/rendered/`. Work directories are separate from the repository. Use a fresh work directory when changing the data snapshot. The 99-replicate null tests and full video rendering can take considerably longer than the basic tables.
 
-The block-bootstrap implementation uses the same calendar blocks, number of resamples and interval definition as the study. It uses the R random-number generator, so individual percentile endpoints can differ from output made with a different generator.
+The Diebold–Yilmaz benchmark uses the transpose of the row-regression coefficient matrix for column-vector responses. Backbone density uses a pooled correlation cutoff. Forman curvature uses a fixed number of pairs per window. The two forward outcomes require 30 and 14 complete days, respectively.
+
+The gold points in Movies S1–S4 require both family indices to reach their own top deciles. Movie S5 shows the sum of the two standardized family indices for each asset. The regime labels use the top decile of this sum. The table `circular_overlap.csv` counts simultaneous exceedances at every circular offset of the ETH series.
+
+The R block bootstrap uses 4,999 draws. NumPy supplies the original multinomial resampling counts with seed 20261218 plus the block length in days. The first CoinMarketCap comparison month is August 2025, after a complete 30-day volume lookback. The R code calculates all group differences and percentile intervals.
 
 ## File guide
 
@@ -94,6 +98,7 @@ The block-bootstrap implementation uses the same calendar blocks, number of resa
 | `R/render_movies.R`, `R/movie_plot_helpers.R` | Render the network panels, timelines and MP4s. |
 | `R/movie_check_requirements.R` | Checks the rendering dependencies. |
 | `tools/run_movies.sh`, `tools/verify_movies.py` | Run the R renderer in parallel and compare encoded frames against local manifests. |
+| `tools/block_counts.py` | Generates reproducible calendar-block resampling counts for the R estimation stage. |
 | `tools/fetch_deribit.py` | Retrieves public trade history for the requested dates and currencies. |
 | `tools/fetch_cmc_snapshots.py`, `tools/calibrate_cmc_snapshots.py` | Obtain and normalize CoinMarketCap snapshots and their asset identifiers. |
 | `tools/extend_cmc_panel.py`, `tools/validate_cmc_dates.py` | Extend the calibrated panel and audit its UTC date convention against Binance. |

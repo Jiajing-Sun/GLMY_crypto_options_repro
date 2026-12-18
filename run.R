@@ -65,7 +65,7 @@ for(n in c("extended","peaks","density","anatomy","spot","paper_results","check_
 for(n in c("make_movie_inputs.R","render_movies.R","build_bridge_cycles.R")) publish("R",n,file.path("movies",n))
 for(n in c("plot_helpers.R","check_requirements.R")) publish("R",paste0("movie_",n),file.path("movies","R",n))
 for(n in c("run_movies.sh","verify_movies.py")) publish("tools",n,file.path("movies",n))
-for(n in c("market_index.py","asset_rules.py","draw.py","plot_peaks.py")) publish("tools",n,file.path("tools",n))
+for(n in c("market_index.py","asset_rules.py","block_counts.py","draw.py","plot_peaks.py")) publish("tools",n,file.path("tools",n))
 
 stage_input <- function(name, target = name) {
   private <- file.path(inputs, name)
@@ -140,6 +140,9 @@ execute <- function(which) {
         for (path in c(quotes, file.path(original,"core_universe_top100.csv"), ref)) require_file(path)
         options <- c("tools/market_index.py", "--provider",provider,"--daily",quotes,
                      "--original-market",original,"--out",output,"--membership-only")
+        # The daily CMC archive starts on June 7. August is the first rebalance
+        # with a full 30-day lagged volume history.
+        if (provider == "cmc") options <- c(options, "--start", "2025-08-01")
         overrides <- file.path(inputs,"coingecko_month_end_overrides.csv.gz")
         if (provider=="coingecko" && file.exists(overrides)) options <- c(options,"--overrides",overrides)
         run(python,options)

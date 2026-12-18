@@ -106,8 +106,8 @@ compute_forward_targets_two_asset <- function(market_daily, dates, rv_horizon = 
     dd_idx <- (idx + 1L):min(nrow(md), idx + dd_horizon)
     out[[i]] <- data.table::data.table(
       date = d,
-      future_rv14 = if (length(rv_idx)) sqrt(sum(md$log_return[rv_idx]^2, na.rm = TRUE)) else NA_real_,
-      future_min_drawdown30 = if (length(dd_idx)) min(md$drawdown[dd_idx], na.rm = TRUE) else NA_real_
+      future_rv14 = if (length(rv_idx) == rv_horizon && all(is.finite(md$log_return[rv_idx]))) sqrt(sum(md$log_return[rv_idx]^2, na.rm = TRUE)) else NA_real_,
+      future_min_drawdown30 = if (length(dd_idx) == dd_horizon && all(is.finite(md$drawdown[dd_idx]))) min(md$drawdown[dd_idx], na.rm = TRUE) else NA_real_
     )
   }
   data.table::rbindlist(out)

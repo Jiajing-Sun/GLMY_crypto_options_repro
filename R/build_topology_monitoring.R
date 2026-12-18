@@ -577,10 +577,10 @@ compute_alarm_outcomes <- function(alarm_date, market_daily) {
   look7 <- market_daily[(idx + 1L):min(nrow(market_daily), idx + 7L)]
   look30 <- market_daily[(idx + 1L):min(nrow(market_daily), idx + 30L)]
   data.table::data.table(
-    fwd_7d_return = if (nrow(look7)) tail(look7$spot_w, 1L) / base_price - 1 else NA_real_,
-    fwd_30d_return = if (nrow(look30)) tail(look30$spot_w, 1L) / base_price - 1 else NA_real_,
-    min_30d_return = if (nrow(look30)) min(look30$spot_w / base_price - 1, na.rm = TRUE) else NA_real_,
-    min_30d_drawdown = if (nrow(look30)) min(look30$drawdown, na.rm = TRUE) else NA_real_
+    fwd_7d_return = if (nrow(look7) == 7L && all(is.finite(look7$spot_w))) tail(look7$spot_w, 1L) / base_price - 1 else NA_real_,
+    fwd_30d_return = if (nrow(look30) == 30L && all(is.finite(look30$spot_w))) tail(look30$spot_w, 1L) / base_price - 1 else NA_real_,
+    min_30d_return = if (nrow(look30) == 30L && all(is.finite(look30$spot_w))) min(look30$spot_w / base_price - 1, na.rm = TRUE) else NA_real_,
+    min_30d_drawdown = if (nrow(look30) == 30L && all(is.finite(look30$spot_w))) min(look30$drawdown, na.rm = TRUE) else NA_real_
   )
 }
 

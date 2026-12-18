@@ -3,12 +3,12 @@ suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 4L) stop("Usage: Rscript market_pressure.R QUOTES MEMBERSHIP REFERENCE OUTPUT")
 setDTthreads(2L)
-start <- as.Date("2018-01-01")
 end <- as.Date("2026-12-17")
 components <- c("down_share","crash_share_10","drawdown20_share","median_abs_return","market_cap_shrink")
 keys <- c("method","lagged_median_volume_floor_usd")
 members <- fread(args[2L], select = c(keys,"month","slug"))
 members[, month := as.Date(month)]
+start <- min(members$month)
 stopifnot(!anyDuplicated(members, by = c(keys,"month","slug")))
 quotes <- fread(args[1L], select = c("slug","date","price","market_cap","total_volume"))
 quotes[, date := as.Date(date)]

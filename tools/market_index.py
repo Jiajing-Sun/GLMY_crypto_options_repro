@@ -550,12 +550,15 @@ def parse_args():
     parser.add_argument("--min-volume-days", type=int, default=20)
     parser.add_argument("--min-daily-fraction", type=float, default=0.60)
     parser.add_argument("--min-daily-n", type=int, default=20)
-    parser.add_argument("--start", type=pd.Timestamp, default=pd.Timestamp("2018-01-01"))
+    parser.add_argument("--start", type=pd.Timestamp)
     parser.add_argument("--end", type=pd.Timestamp, default=pd.Timestamp("2026-12-17"))
     parser.add_argument("--reference-file", type=Path)
     parser.add_argument("--scale-start", type=pd.Timestamp, default=pd.Timestamp("2018-01-01"))
     parser.add_argument("--scale-end", type=pd.Timestamp, default=pd.Timestamp("2019-12-31"))
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.start is None:
+        args.start = pd.Timestamp("2025-08-01" if args.provider == "cmc" else "2018-01-01")
+    return args
 
 
 def main():

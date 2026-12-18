@@ -18,8 +18,19 @@ if(args[2]=="signed"){
  bun$market_daily=asset_prices(asset)
  if (args[2] == 'metrics') {
   metrics=compute_benchmark_metrics(bun,config,workers=2)
+  higher <- fread(file.path(config$output_dir, "higher_order_joint_beta2_summary.csv"))
+  ids <- match(as.Date(metrics$date), as.Date(higher$date))
+  stopifnot(!anyNA(ids), !anyDuplicated(higher$date))
+  metrics[, `:=`(iv_beta2_tfi = higher$iv_spillover[ids], flow_beta2_tfi = higher$flow_pressure[ids],
+                 joint_beta2_score = higher$joint_beta2_score[ids])]
   fwrite(metrics,file.path(config$output_dir,'benchmark_metrics.csv'))
+  # Confirm in-memory and on-disk rankings agree, including tied graph metrics.
   ev=evaluate_benchmarks(metrics)
+  reloaded <- evaluate_benchmarks(fread(file.path(config$output_dir, "benchmark_metrics.csv")))
+  ids <- match(ev$metric, reloaded$metric)
+  stopifnot(!anyNA(ids),
+            isTRUE(all.equal(ev$auc_severe_drawdown, reloaded$auc_severe_drawdown[ids], tolerance=1e-12)),
+            isTRUE(all.equal(ev$auc_high_rv14, reloaded$auc_high_rv14[ids], tolerance=1e-12)))
   fwrite(ev,file.path(config$output_dir,'benchmark_dominance_table.csv'))
   plot_benchmark_rankings(ev,config)
 
