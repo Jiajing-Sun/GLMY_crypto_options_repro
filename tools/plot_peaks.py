@@ -1,4 +1,7 @@
 import csv
+import math
+
+B = 4999
 
 terms = ("iv_tfi", "flow_tfi", "joint_score", "iv_beta2_tfi", "flow_beta2_tfi", "joint_beta2_score")
 nulltypes = ("block_shuffle", "bucket_label_randomization", "degree_preserving_graph")
@@ -27,7 +30,8 @@ for asset in ('BTC','ETH'):
  root=nullpath(asset)
  obs=read(root/'observed.csv')
  sims=[read(root/(t+'.csv')) for t in nulltypes]
- assert all(len(r)==594 for r in sims)
+ if len(obs) != 6 or any(len(r) != len(terms)*B for r in sims):
+  raise ValueError('Incomplete peak data')
  summary=read(root/'summary.csv')
  fig,axes=plt.subplots(2,3,figsize=(10.7,4.45))
  fig.subplots_adjust(wspace=.18,hspace=.66,left=.112,bottom=.10,right=.982,top=.90)
@@ -38,10 +42,14 @@ for asset in ('BTC','ETH'):
   ax.axvline(xobs,color='#8b0000',lw=1.85,zorder=5)
   nums=[xobs]
   for i,records in enumerate(sims):
-   v=[float(x['peak']) for x in records if x['statistic']==k]
-   assert len(v)==99
+   rows = [x for x in records if x['statistic'] == k]
+   v = [float(x['peak']) for x in rows]
+   if len(v) != B or {int(x['replicate']) for x in rows} != set(range(1,B+1)) or not all(map(math.isfinite,v)):
+    raise ValueError(f'Invalid simulations for {asset} {k}')
    key=one(summary,statistic=k,null_type=nulltypes[i])
-   assert abs(float(key['p_value_peak'])-(1+sum(x>=xobs for x in v))/100)<.01001
+   exceed = sum(x >= xobs for x in v)
+   if int(key['replicates']) != B or int(key['at_or_above']) != exceed or abs(float(key['p_value_peak']) - (1+exceed)/(B+1)) > 1e-12:
+    raise ValueError(f'Tail count mismatch for {asset} {k}')
    x1,a,m,b,x2=np.quantile(v,[.05,.25,.5,.75,.95])
    nums.extend([x1,x2])
    y=2-i
@@ -59,5 +67,5 @@ for asset in ('BTC','ETH'):
   ax.locator_params(axis='x',nbins=5)
   ax.grid(axis='x',lw=.65,color='#e4e9ee')
   ax.set_axisbelow(True)
- fig.savefig('supplement/figures/FigS1_null_models_B99_'+asset+'.pdf',bbox_inches='tight',pad_inches=.055)
+ fig.savefig('supplement/figures/FigS1_null_models_B4999_'+asset+'.pdf',bbox_inches='tight',pad_inches=.055)
  plt.close(fig)

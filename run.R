@@ -155,7 +155,7 @@ execute <- function(which) {
       for (asset in c("BTC","ETH")) run_r("extended.R",asset,"metrics")
       run_r("density.R")
     },
-    nulls = for (asset in c("BTC","ETH")) run_r("peaks.R",asset),
+    nulls = run_r("peaks.R"),
     bridge = run_r("movies/build_bridge_cycles.R",work,file.path(work,"movies")),
     events = {
       require_file("tables/event_dictionary.csv")

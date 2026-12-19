@@ -51,7 +51,15 @@ bridge -> events -> tables -> sensitivity -> figures
 movie-inputs -> movies
 ~~~
 
-`run.R --help` lists the stage names. In the complete workflow, `market` and `regimes` precede the empirical tables and `signed` precedes the event diagnostics and animation inputs. The scripts write tables under `WORK/tables/`, paper figures under `WORK/paper/figures/`, SI figures under `WORK/supplement/figures/`, and MP4s under `WORK/movies/rendered/`. Work directories are separate from the repository. Use a fresh work directory when changing the data snapshot. The 99-replicate null tests and full video rendering can take considerably longer than the basic tables.
+`run.R --help` lists the stage names. In the complete workflow, `market` and `regimes` precede the empirical tables and `signed` precedes the event diagnostics and animation inputs. The scripts write tables under `WORK/tables/`, paper figures under `WORK/paper/figures/`, SI figures under `WORK/supplement/figures/`, and MP4s under `WORK/movies/rendered/`. Work directories are separate from the repository. Use a fresh work directory when changing the data snapshot. The 4,999-replicate randomization tests and full video rendering can take considerably longer than the basic tables.
+
+### Randomization tests
+
+Run `Rscript run.R nulls INPUT WORK 12` after `core`. The last argument sets the maximum number of concurrent workers. The two market bundles remain in memory. For Table S7, the 278 dates are every third window on the three-day grid. The maximum in each observed or randomized series is taken on this grid. The three designs permute ten-day blocks separately for each node, permute node labels within dates, or rewire directed edges separately at each threshold while preserving both degrees.
+
+For each market and design, the code generates 4,999 replicates. With market index 0 for BTC and 1 for ETH, design index 1 to 3 in the order above and replicate index 1 to 4,999, the seed is `20260406 + 10000 * (3 * market + design) + replicate`. The search and RNG are independent of worker order. To resume an interrupted analysis, run the same command against the same work directory. Completed batches are checked against the inputs and source files. A different data or code snapshot requires a fresh work directory.
+
+The upper-tail p-value counts ties as exceedances and adds one to the numerator and denominator. The family of 36 tests spans both markets, the three designs and all six statistics. `WORK/tables/peak_randomization.csv` reports counts, raw p-values, Holm-adjusted p-values for family-wise error control and Benjamini–Hochberg adjusted values for exploratory comparison. Per-market maxima, dates and seeds are in `WORK/topology/outputs/{btc,eth}_validated/same_grid/`. To draw Fig. S1 alone, run `python3 tools/plot_peaks.py` from WORK after the null tests.
 
 The Diebold–Yilmaz benchmark uses the transpose of the row-regression coefficient matrix for column-vector responses. Backbone density uses a pooled correlation cutoff. Forman curvature uses a fixed number of pairs per window. The two forward outcomes require 30 and 14 complete days, respectively.
 
@@ -81,7 +89,7 @@ The R block bootstrap uses 4,999 draws. NumPy supplies the original multinomial 
 | `R/extended.R` | Dispatches benchmark calculations and sign and persistence extensions. |
 | `R/build_signed_persistent_extensions.R` | Calculates positive, negative and recurrent-edge topology and beta-2 summaries. |
 | `R/build_benchmark_null_evidence.R`, `R/fast_benchmark.R` | Calculate structural benchmarks and support the randomization models. |
-| `R/peaks.R` | Repeats the observed and randomized peak searches on the same 278-window grid. |
+| `R/peaks.R` | Finds peaks on 278 common dates, runs all 29,994 randomizations and adjusts 36 p-values with Holm and Benjamini–Hochberg. |
 | `R/density.R` | Calculates network density at fixed pooled correlation thresholds. |
 | `R/spot.R` | Aligns Binance spot prices and daily returns and drawdowns to UTC dates. |
 | `R/stablecoin_index.R` | Standardizes and combines locally prepared chain components. |
