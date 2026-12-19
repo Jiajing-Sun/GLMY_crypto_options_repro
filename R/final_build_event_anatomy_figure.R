@@ -148,18 +148,18 @@ plot_event_panel <- function(row, edge_weight_limits = NULL, panel_label = "") {
     ggplot2::geom_text(
       ggplot2::aes(x = 1.14 * x, y = 1.14 * y, label = short_label,
                    hjust = ifelse(x > 0, 0, 1)),
-      family = "sans", size = 2.95, color = "black", show.legend = FALSE
+      family = "sans", size = 3.60, color = "black", show.legend = FALSE
     ) +
     annotate(
       "text",
       x = -1.61,
-      y = -1.31,
+      y = -1.34,
       label = diag_label_math,
       parse = TRUE,
       hjust = 0,
       vjust = 0,
       family = "sans",
-      size = 3.10,
+      size = 3.60,
       color = "#000000"
     ) +
     annotate(
@@ -171,18 +171,18 @@ plot_event_panel <- function(row, edge_weight_limits = NULL, panel_label = "") {
       vjust = 1,
       family = "sans",
       fontface = "plain",
-      size = 7.2,
+      size = 6.45,
       color = "#000000"
     ) +
     annotate(
       "text",
       x = -1.61,
-      y = -1.44,
+      y = -1.49,
       label = diag_label_text,
       hjust = 0,
       vjust = 0,
       family = "sans",
-      size = 3.10,
+      size = 3.60,
       color = "#000000"
     ) +
     scale_fill_manual(

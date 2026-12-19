@@ -198,7 +198,10 @@ single_frame_builder <- function(asset, family, frames_dir) {
     top_row_graphs <- wrap_plots(network_panels, ncol = length(network_panels), guides = "keep")
     top_row <- wrap_plots(list(top_row_graphs, legend), ncol = 2, widths = c(1, 0.17))
     betti <- animation_beta_curve_plot(bundle, family, d)
-    betti <- betti + theme(plot.subtitle = element_text(color = update_color))
+    # Reserve the same axis width when Betti tick labels change between frames.
+    betti <- betti + scale_y_continuous(labels = function(y) sprintf("%4.1f", y)) +
+      theme(axis.text.y = element_text(family = "mono"),
+            plot.subtitle = element_text(color = update_color))
     bottom_row <- wrap_plots(
       list(betti, animation_family_timeline_plot(dual, family, d), plot_signed(signed, family, d)),
       ncol = 3, guides = "collect"

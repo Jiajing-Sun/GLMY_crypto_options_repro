@@ -118,12 +118,12 @@ plot_event_panel <- function(event_id, event_label, asset, family, edge_weight_l
     ggplot2::geom_text(
       ggplot2::aes(x = 1.14 * x, y = 1.14 * y, label = short_label,
                    hjust = ifelse(x > 0, 0, 1)),
-      family = "sans", size = 2.95, color = "black", show.legend = FALSE
+      family = "sans", size = 3.60, color = "black", show.legend = FALSE
     ) +
-    annotate("text", x = -1.61, y = 1.52, label = event_label, hjust = 0, vjust = 1, family = "sans", size = 7.2, color = "#000000") +
+    annotate("text", x = -1.61, y = 1.52, label = event_label, hjust = 0, vjust = 1, family = "sans", size = 6.45, color = "#000000") +
     annotate("text", x = 0, y = 1.52, label = title_text, hjust = 0.5, vjust = 1, family = "sans", size = 5.7, color = "#000000") +
-    annotate("text", x = -1.61, y = -1.31, label = diag_label_math, parse = TRUE, hjust = 0, vjust = 0, family = "sans", size = 3.10, color = "#000000") +
-    annotate("text", x = -1.61, y = -1.44, label = diag_label_text, hjust = 0, vjust = 0, family = "sans", size = 3.10, color = "#000000") +
+    annotate("text", x = -1.61, y = -1.34, label = diag_label_math, parse = TRUE, hjust = 0, vjust = 0, family = "sans", size = 3.60, color = "#000000") +
+    annotate("text", x = -1.61, y = -1.49, label = diag_label_text, hjust = 0, vjust = 0, family = "sans", size = 3.60, color = "#000000") +
     scale_fill_manual(name = "Expiry", values = expiry_cols, limits = expiry_levels, drop = FALSE, guide = guide_legend(order = 1, override.aes = list(shape = 21, color = "#5B6770"))) +
     scale_color_manual(name = "Moneyness", values = mny_cols, limits = mny_levels, drop = FALSE, guide = guide_legend(order = 2, override.aes = list(shape = 21, fill = "white"))) +
     scale_shape_manual(name = "Type", values = c(C = 21, P = 22), limits = type_levels, labels = c(C = "Call", P = "Put"), drop = FALSE, guide = guide_legend(order = 3, override.aes = list(fill = "grey85", color = "#333333"))) +
