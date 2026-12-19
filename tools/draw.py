@@ -11,7 +11,7 @@ import shutil,sys
 p=Path("paper/figures");s=Path("supplement/figures");o=Path('topology/outputs')
 orange,teal,navy,gold,gray='#BC5032','#0F877B','#1E344D','#D59A39','#DCE1E7'
 cc=[orange,teal];cats=['quiet','BTC-only','ETH-only','synchronized'];catsc=[gray,orange,teal,gold];assets=['BTC','ETH']
-mpl.rcParams.update({'pdf.fonttype':42,'font.family':'DejaVu Sans','axes.labelcolor':'#122B42','xtick.color':'#2E4053','ytick.color':'#2E4053','text.color':'#172B3F','axes.spines.top':False,'axes.spines.right':False,'axes.spines.bottom':False,'axes.spines.left':False,'axes.grid':True,'axes.axisbelow':True,'grid.color':'#DCE3E7','grid.linewidth':.55,'xtick.major.size':0,'ytick.major.size':0,'font.size':10.5,'axes.titlesize':11,'legend.frameon':False,'axes.labelsize':10,'xtick.labelsize':9.2,'ytick.labelsize':9.2})
+mpl.rcParams.update({'pdf.fonttype':42,'font.family':'DejaVu Sans','axes.labelcolor':'#000000','xtick.color':'#000000','ytick.color':'#000000','text.color':'#000000','axes.spines.top':False,'axes.spines.right':False,'axes.spines.bottom':False,'axes.spines.left':False,'axes.grid':True,'axes.axisbelow':True,'grid.color':'#DCE3E7','grid.linewidth':.55,'xtick.major.size':0,'ytick.major.size':0,'font.size':10.5,'axes.titlesize':11,'legend.frameon':False,'axes.labelsize':10,'xtick.labelsize':9.2,'ytick.labelsize':9.2})
 def save(fig,path):
  fig.savefig(path,bbox_inches='tight',pad_inches=.06,facecolor='white')
  plt.close(fig)

@@ -113,7 +113,7 @@ plot_fig10 <- function(available, last_date, directory) {
       scale_color_manual(values = family_colors) +
       labs(x = NULL, y = label, color = NULL) +
       theme_pnas_figure(base_size = 16) +
-      theme(legend.position = "bottom")
+      theme(legend.position = "bottom", axis.title = element_text(color = "black"), axis.text = element_text(color = "black"), legend.text = element_text(color = "black"))
   }
   bridge_plot <- base_plot(bridge_long, "Bridge asymmetry") +
     geom_hline(yintercept = 0, color = "#b0b8c2", linewidth = 0.4)
@@ -123,8 +123,8 @@ plot_fig10 <- function(available, last_date, directory) {
     plot_annotation(
       caption = sprintf("Rolling windows through %s UTC", format(last_date, "%d %B %Y")),
       tag_levels = "A",
-      theme = theme(plot.caption = element_text(color = caption_color, family = "sans", size = 10))
-    )) & theme(plot.tag = element_text(family = "sans", face = "bold", size = 18), legend.position = "bottom")
+      theme = theme(plot.caption = element_text(color = "black", family = "sans", size = 10))
+    )) & theme(plot.tag = element_text(family = "sans", face = "bold", color = "black", size = 18), legend.position = "bottom")
   ggsave(file.path(directory, "Fig10_two_asset_multiplex_bridge.png"), fig,
          width = 10.6, height = 7, dpi = 360, bg = "white")
   ggsave(file.path(directory, "Fig10_two_asset_multiplex_bridge.pdf"), fig,

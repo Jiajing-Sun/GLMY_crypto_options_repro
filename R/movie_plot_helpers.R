@@ -50,17 +50,20 @@ plot_snapshot_graph <- function(W, S, node_meta, title_text, lambda_override = N
                 "Positive"), drop = FALSE, guide = ggplot2::guide_legend(order = 5))
     }
     p <- p + ggraph::geom_node_point(ggplot2::aes(fill = expiry_bucket, color = mny_bucket, shape = cp_flag),
-        size = 3.35, stroke = 0.75) + ggraph::geom_node_text(ggplot2::aes(label = short_label), family = "sans",
-        size = 2.35, repel = TRUE, max.overlaps = Inf, point.padding = grid::unit(0.12, "lines"), box.padding = grid::unit(0.3,
-            "lines"), color = market_palette[["navy"]]) + ggplot2::scale_fill_manual(name = "Expiry", values = expiry_palette,
+        size = 3.35, stroke = 0.75) + ggplot2::geom_text(
+      ggplot2::aes(x = 1.14 * x, y = 1.14 * y, label = short_label,
+                   hjust = ifelse(x > 0, 0, 1)),
+      family = "sans", size = 2.50, color = "black", show.legend = FALSE
+    ) +
+    ggplot2::scale_fill_manual(name = "Expiry", values = expiry_palette,
         limits = expiry_levels, drop = FALSE, guide = ggplot2::guide_legend(order = 1, override.aes = list(shape = 21,
             color = "#5B6770"))) + ggplot2::scale_color_manual(name = "Moneyness", values = mny_palette, limits = mny_levels,
         drop = FALSE, guide = ggplot2::guide_legend(order = 2, override.aes = list(shape = 21, fill = "white"))) +
         ggplot2::scale_shape_manual(name = "Type", values = c(C = 21, P = 22), limits = type_levels, labels = c(C = "Call",
             P = "Put"), drop = FALSE, guide = ggplot2::guide_legend(order = 3, override.aes = list(fill = "grey85",
-            color = "#333333"))) + ggplot2::labs(title = title_text) + ggplot2::coord_equal(clip = "off") +
+            color = "#333333"))) + ggplot2::labs(title = title_text) + ggplot2::coord_equal(xlim = c(-1.72, 1.72), ylim = c(-1.24, 1.24), expand = FALSE, clip = "off") +
         theme_market(base_size = 10) + ggplot2::theme(axis.text = ggplot2::element_blank(), axis.title = ggplot2::element_blank(),
-        axis.ticks = ggplot2::element_blank(), panel.grid = ggplot2::element_blank(), legend.position = "right",
+        axis.ticks = ggplot2::element_blank(), panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(), legend.position = "right",
         legend.box = "vertical", legend.title = ggplot2::element_text(size = 8.2, face = "plain"), legend.text = ggplot2::element_text(size = 7.2),
         plot.title = ggplot2::element_text(size = 9.2, face = "plain", lineheight = 0.96), plot.margin = ggplot2::margin(10,
             34, 10, 22))
@@ -71,7 +74,7 @@ network_snapshot_legend <- function(edge_weight_limits = NULL) {
     expiry_palette <- c(`0-7d` = "#8DD3C7", `7-30d` = "#FFFFB3", `30-90d` = "#BEBADA", `90-180d` = "#FB8072",
         `180-365d` = "#80B1D3", `365d+` = "#FDB462")
     mny_palette <- c(ATM = "#1B9E77", Near = "#D95F02", OTM = "#7570B3", Far = "#E7298A")
-    label_color <- market_palette[["navy"]]
+    label_color <- "black"
     heading_dt <- data.table::data.table(label = c("Expiry", "Moneyness", "Type", "Weight", "Edge sign"),
         y = c(0.975, 0.715, 0.525, 0.405, 0.22))
     expiry_dt <- data.table::data.table(label = names(expiry_palette), y = seq(0.94, by = -0.035, length.out = length(expiry_palette)),
@@ -197,7 +200,7 @@ animation_family_timeline_plot <- function(dual_topology, family, current_date) 
     ggplot2::ggplot(timeline_long, ggplot2::aes(x = date, y = value, color = metric)) + ggplot2::geom_line(linewidth = 0.65) +
         ggplot2::geom_point(data = burst_dt, mapping = ggplot2::aes(x = date, y = 0), inherit.aes = FALSE,
             color = market_palette[["gold"]], size = 1.1, alpha = 0.75) + ggplot2::geom_vline(xintercept = current_date,
-        color = market_palette[["brick"]], linewidth = 0.65, linetype = "dashed") + ggplot2::scale_color_manual(values = c(`Beta-1 TFI` = market_palette[["navy"]],
+        color = "black", linewidth = 0.65, linetype = "dashed") + ggplot2::scale_color_manual(values = c(`Beta-1 TFI` = market_palette[["navy"]],
         `Beta-2 TFI` = market_palette[["rust"]])) + ggplot2::scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
         ggplot2::labs(title = paste(family_label(family), "state through time"), subtitle = "Gold points mark both IV and flow in their top deciles",
             x = NULL, y = "State value", color = NULL) + theme_market(base_size = 9) + ggplot2::theme(legend.position = "bottom",
@@ -224,7 +227,7 @@ animation_network_panel <- function(bundle, family, frame_index, node_meta, lamb
         edge_weight_limits = edge_weight_limits) + ggplot2::labs(subtitle = subtitle_text) + ggplot2::guides(fill = "none",
         colour = "none", shape = "none", edge_width = "none", edge_colour = "none") + ggplot2::theme(legend.position = "none",
         plot.title = ggplot2::element_text(size = 10.5), plot.subtitle = ggplot2::element_text(size = 8.6,
-            color = market_palette[["navy"]]), plot.margin = ggplot2::margin(6, 12, 0, 12))
+            color = "black"), plot.margin = ggplot2::margin(6, 12, 0, 12))
 }
 
 compute_family_manifest <- function(bundle, family, frame_stride = 2L, frames_dir = file.path(".", paste0(family,

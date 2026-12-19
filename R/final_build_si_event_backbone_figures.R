@@ -115,40 +115,31 @@ plot_event_panel <- function(event_id, event_label, asset, family, edge_weight_l
       guide = guide_legend(order = 5)
     ) +
     geom_node_point(aes(fill = expiry_bucket, color = mny_bucket, shape = cp_flag), size = 3.45, stroke = 0.80) +
-    geom_node_text(
-      aes(label = short_label),
-      family = "sans",
-      size = 2.35,
-      repel = TRUE,
-      max.overlaps = Inf,
-      point.padding = grid::unit(0.06, "lines"),
-      box.padding = grid::unit(0.16, "lines"),
-      min.segment.length = 0,
-      segment.size = 0.16,
-      segment.alpha = 0.30,
-      force = 1.35,
-      color = market_palette[["navy"]]
+    ggplot2::geom_text(
+      ggplot2::aes(x = 1.14 * x, y = 1.14 * y, label = short_label,
+                   hjust = ifelse(x > 0, 0, 1)),
+      family = "sans", size = 2.95, color = "black", show.legend = FALSE
     ) +
-    annotate("text", x = -1.30, y = 1.24, label = event_label, hjust = 0, vjust = 1, family = "sans", size = 7.2, color = "#111111") +
-    annotate("text", x = 0, y = 1.24, label = title_text, hjust = 0.5, vjust = 1, family = "sans", size = 5.7, color = "#111111") +
-    annotate("text", x = -1.30, y = -1.23, label = diag_label_math, parse = TRUE, hjust = 0, vjust = 0, family = "sans", size = 2.45, color = "#8B0000") +
-    annotate("text", x = -1.30, y = -1.34, label = diag_label_text, hjust = 0, vjust = 0, family = "sans", size = 2.45, color = "#8B0000") +
+    annotate("text", x = -1.61, y = 1.52, label = event_label, hjust = 0, vjust = 1, family = "sans", size = 7.2, color = "#000000") +
+    annotate("text", x = 0, y = 1.52, label = title_text, hjust = 0.5, vjust = 1, family = "sans", size = 5.7, color = "#000000") +
+    annotate("text", x = -1.61, y = -1.31, label = diag_label_math, parse = TRUE, hjust = 0, vjust = 0, family = "sans", size = 3.10, color = "#000000") +
+    annotate("text", x = -1.61, y = -1.44, label = diag_label_text, hjust = 0, vjust = 0, family = "sans", size = 3.10, color = "#000000") +
     scale_fill_manual(name = "Expiry", values = expiry_cols, limits = expiry_levels, drop = FALSE, guide = guide_legend(order = 1, override.aes = list(shape = 21, color = "#5B6770"))) +
     scale_color_manual(name = "Moneyness", values = mny_cols, limits = mny_levels, drop = FALSE, guide = guide_legend(order = 2, override.aes = list(shape = 21, fill = "white"))) +
     scale_shape_manual(name = "Type", values = c(C = 21, P = 22), limits = type_levels, labels = c(C = "Call", P = "Put"), drop = FALSE, guide = guide_legend(order = 3, override.aes = list(fill = "grey85", color = "#333333"))) +
-    coord_equal(xlim = c(-1.36, 1.36), ylim = c(-1.42, 1.32), clip = "off") +
+    coord_equal(xlim = c(-1.68, 1.68), ylim = c(-1.51, 1.56), expand = FALSE, clip = "off") +
     theme_market(base_size = 16) +
     theme(
       axis.text = element_blank(),
       axis.title = element_blank(),
       axis.ticks = element_blank(),
-      panel.grid = element_blank(),
+      panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
       legend.position = "none",
       plot.margin = margin(7, 28, 9, 18)
     )
 }
 network_snapshot_legend <- function(edge_weight_limits = NULL) {
-  label_color <- "#111111"
+  label_color <- "#000000"
   heading_dt <- data.table(label = c("Expiry", "Moneyness", "Type", "Weight", "Edge sign"), y = c(0.975, 0.715, 0.525, 0.405, 0.220))
   expiry_dt <- data.table(label = names(expiry_cols), y = seq(0.94, by = -0.035, length.out = length(expiry_cols)), fill = unname(expiry_cols))
   mny_dt <- data.table(label = names(mny_cols), y = seq(0.680, by = -0.035, length.out = length(mny_cols)), color = unname(mny_cols))

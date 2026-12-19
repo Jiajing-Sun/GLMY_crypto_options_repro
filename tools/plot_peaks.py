@@ -37,9 +37,9 @@ for asset in ('BTC','ETH'):
  fig.subplots_adjust(wspace=.18,hspace=.66,left=.112,bottom=.10,right=.982,top=.90)
  names=['IV-TFI','Flow-TFI','Joint score']
  for j,(ax,k) in enumerate(zip(axes.flat,terms)):
-  ax.set_title(names[j%3]+'  '+r'($\beta_'+str(1+j//3)+'$)',fontsize=12,pad=6,color='#112c42')
+  ax.set_title(names[j%3]+'  '+r'($\beta_'+str(1+j//3)+'$)',fontsize=12,pad=6,color='#000000')
   xobs=float(one(obs,statistic=k)['peak'])
-  ax.axvline(xobs,color='#8b0000',lw=1.85,zorder=5)
+  ax.axvline(xobs,color='black',ls=(0,(4,2)),lw=1.65,zorder=5)
   nums=[xobs]
   for i,records in enumerate(sims):
    rows = [x for x in records if x['statistic'] == k]

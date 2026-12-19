@@ -81,21 +81,21 @@ market_palette <- list(
 theme_market <- function(base_size = 11) {
   theme_minimal(base_size = base_size, base_family = "serif") +
     theme(
-      plot.title = element_text(face = "bold", color = "#16324F", size = base_size + 2),
-      plot.subtitle = element_text(color = "#486074"),
+      plot.title = element_text(face = "bold", color = "black", size = base_size + 2),
+      plot.subtitle = element_text(color = "black"),
       panel.grid.minor = element_blank(),
       panel.grid.major = element_line(color = "#E4E8ED", linewidth = 0.35),
       axis.title = element_text(color = "#16324F", face = "bold"),
       axis.text = element_text(color = "#334E68"),
-      strip.text = element_text(face = "bold", color = "#16324F"),
-      legend.title = element_text(face = "bold", color = "#16324F"),
+      strip.text = element_text(face = "bold", color = "black"),
+      legend.title = element_text(face = "bold", color = "black"),
       legend.text = element_text(color = "#334E68"),
       plot.background = element_rect(fill = "#FAFAFA", color = NA),
       panel.background = element_rect(fill = "#FAFAFA", color = NA),
       legend.position = "bottom"
     )
 }
-update_color <- "#16324F"
+update_color <- "black"
 snapshot <- jsonlite::read_json(file.path(input_dir, "snapshot.json"), simplifyVector = TRUE)
 expected_grid <- fread(file.path(input_dir, "window_grid.csv"))
 expected_grid[, date := as.Date(date)]
@@ -141,7 +141,7 @@ plot_signed <- function(summary, family_name, current) {
   )
   ggplot(long, aes(x = date, y = value, color = series)) +
     geom_line(linewidth = 0.6) +
-    geom_vline(xintercept = current, color = market_palette[["brick"]],
+    geom_vline(xintercept = current, color = "black",
                linewidth = 0.65, linetype = "dashed") +
     scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
     scale_color_manual(values = palette) +
@@ -233,7 +233,7 @@ draw_joint_card <- function(common, bridge, current) {
              size = 4.5, color = update_color) +
     annotate("text", x = 0.03, y = 0.915, hjust = 0, vjust = 1,
              label = paste(regime, collapse = "\n"), family = "serif",
-             size = 4.5, color = market_palette[["navy"]]) +
+             size = 4.5, color = "black") +
     coord_cartesian(xlim = c(0, 1), ylim = c(0, 1), clip = "off") + theme_void()
 }
 
